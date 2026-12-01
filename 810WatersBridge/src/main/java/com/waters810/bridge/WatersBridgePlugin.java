@@ -111,9 +111,9 @@ public final class WatersBridgePlugin extends JavaPlugin {
             case "ban" -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "ban " + name + " Banned by server staff");
             case "unban" -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "pardon " + name);
             case "rank" -> {
-                if (List.of("NOOB", "VIP", "VIP+", "OWNER", "DEFAULT").contains(rank)) {
-                    String group = rank.equals("DEFAULT") ? "default" : rank.toLowerCase().replace("+", "plus");
-                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + name + " parent set " + group);
+                if (List.of("NOOB", "VIP", "VIP+", "VETERAN", "BUGHUNTER", "BOOSTER", "BUILDER", "CHAMPION", "CONTENTCREATOR", "HELPER", "JRADMIN", "ADMIN", "DEV", "OWNER", "FAKEADMIN", "GIVEAWAYWINNER").contains(rank)) {
+                    String group = rank.equals("VIP+") ? "vipplus" : rank.toLowerCase();
+                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + name + " parent add " + group);
                 }
             }
         }
