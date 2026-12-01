@@ -15,7 +15,7 @@
 <section id="settings" class="section"><div class="card"><h2>Security & connection</h2><p class="muted">The owner password and bridge token belong in Render environment variables and the plugin config respectively. They must never be committed to GitHub.</p><div id="securityState">Checking API…</div><button onclick="refresh()">Refresh connection</button></div></section>
 </main></div>
 <script>
-const API = "https://YOUR-RENDER-SERVICE.onrender.com";
+const API = "https://eight10waters-admin.onrender.com";
 let token = sessionStorage.getItem("810w_token") || "";
 async function request(path, options={}) {
  const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})}});
