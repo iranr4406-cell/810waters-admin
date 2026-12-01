@@ -16,16 +16,17 @@
 </main></div>
 <script>
 const API = "https://eight10waters-admin.onrender.com";
-let token = sessionStorage.getItem("810w_token") || "";
+// Keep the login token after closing/reopening the browser. The server still expires it after 8 hours.
+let token = localStorage.getItem("810w_token") || "";
 async function request(path, options={}) {
  const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})}});
  const data=await r.json().catch(()=>({}));
  if(!r.ok) throw new Error(data.error||"Request failed");
  return data;
 }
-async function login(){const msg=document.getElementById("loginMsg");msg.textContent="Signing in…";try{const d=await request("/api/auth/login",{method:"POST",body:JSON.stringify({password:document.getElementById("password").value})});token=d.token;sessionStorage.setItem("810w_token",token);showApp();refresh();}catch(e){msg.textContent=e.message;}}
+async function login(){const msg=document.getElementById("loginMsg");msg.textContent="Signing in…";try{const d=await request("/api/auth/login",{method:"POST",body:JSON.stringify({password:document.getElementById("password").value})});token=d.token;localStorage.setItem("810w_token",token);showApp();refresh();}catch(e){msg.textContent=e.message;}}
 function showApp(){document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");}
-function logout(){token="";sessionStorage.removeItem("810w_token");document.getElementById("app").classList.add("hidden");document.getElementById("login").classList.remove("hidden");}
+function logout(){token="";localStorage.removeItem("810w_token");document.getElementById("app").classList.add("hidden");document.getElementById("login").classList.remove("hidden");}
 document.getElementById("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
 document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===b.dataset.page));document.getElementById("title").textContent=b.textContent.trim();}));
 async function refresh(){try{const d=await request("/api/admin/status");document.getElementById("connection").textContent=d.connected?"Bridge connected":"Bridge offline";document.getElementById("serverState").textContent=d.online?"Online":"Offline";document.getElementById("playerCount").textContent=d.players.length+" / "+d.maxPlayers;const players=d.players.length?d.players.map(n=>'<div class="row"><span class="player"><span class="avatar">⚔</span>'+escapeHtml(n)+'</span><button onclick="selectPlayer(\''+escapeJs(n)+'\')">Select</button></div>').join(""):"No players online";document.getElementById("overviewPlayers").innerHTML=players;document.getElementById("playersList").innerHTML=players;document.getElementById("audit").innerHTML=(d.audit||[]).slice(0,8).map(a=>'<div class="row"><span>'+escapeHtml(a.action)+' · '+escapeHtml(a.detail)+'</span><small class="muted">'+new Date(a.at).toLocaleTimeString()+'</small></div>').join("")||"No actions yet";document.getElementById("securityState").textContent=d.connected?"Backend and plugin are communicating.":"Backend is waiting for the Minehut plugin."; }catch(e){if(e.message.includes("sign in"))logout();document.getElementById("connection").textContent="API unavailable";document.getElementById("securityState").textContent=e.message;}}
