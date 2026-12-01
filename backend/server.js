@@ -75,7 +75,7 @@ app.post("/api/admin/action", requireOwner, (req, res) => {
   if (!allowed.has(type) || (typeof player !== "string") || !/^[A-Za-z0-9_]{1,16}$/.test(player)) {
     return res.status(400).json({ error: "Invalid action or Minecraft username." });
   }
-  if (type === "rank" && !["NOOB", "VIP", "VIP+", "OWNER", "DEFAULT"].includes(rank)) {
+  if (type === "rank" && !["NOOB", "VIP", "VIP+", "VETERAN", "BUGHUNTER", "BOOSTER", "BUILDER", "CHAMPION", "CONTENTCREATOR", "HELPER", "JRADMIN", "ADMIN", "DEV", "OWNER", "FAKEADMIN", "GIVEAWAYWINNER"].includes(rank)) {
     return res.status(400).json({ error: "Unknown rank." });
   }
   const id = crypto.randomUUID();
