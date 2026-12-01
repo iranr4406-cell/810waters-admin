@@ -1,4 +1,4 @@
-package com.810waters.bridge;
+package com.waters810.bridge;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -22,9 +22,7 @@ public final class WatersBridgePlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            restore(player);
-        }
+        for (Player player : Bukkit.getOnlinePlayers()) restore(player);
     }
 
     @Override
@@ -34,15 +32,12 @@ public final class WatersBridgePlugin extends JavaPlugin {
             sender.sendMessage(ChatColor.RED + "You do not have permission.");
             return true;
         }
-
         if (args.length == 1 && args[0].equalsIgnoreCase("status")) {
             sender.sendMessage(ChatColor.AQUA + "810WatersBridge " + ChatColor.GREEN + "enabled");
-            sender.sendMessage(ChatColor.GRAY + "Online: " + Bukkit.getOnlinePlayers().size()
-                    + "/" + Bukkit.getMaxPlayers());
-            sender.sendMessage(ChatColor.GRAY + "Disguise changes display names only; permissions are unchanged.");
+            sender.sendMessage(ChatColor.GRAY + "Online: " + Bukkit.getOnlinePlayers().size() + "/" + Bukkit.getMaxPlayers());
+            sender.sendMessage(ChatColor.GRAY + "Display disguise only; permissions are unchanged.");
             return true;
         }
-
         if (args.length >= 1 && args[0].equalsIgnoreCase("disguise")) {
             Player target = getTarget(sender, args);
             if (target == null) return true;
@@ -50,7 +45,6 @@ public final class WatersBridgePlugin extends JavaPlugin {
             sender.sendMessage(ChatColor.GREEN + target.getName() + " now displays as NOOB.");
             return true;
         }
-
         if (args.length >= 1 && args[0].equalsIgnoreCase("undisguise")) {
             Player target = getTarget(sender, args);
             if (target == null) return true;
@@ -58,7 +52,6 @@ public final class WatersBridgePlugin extends JavaPlugin {
             sender.sendMessage(ChatColor.GREEN + target.getName() + " display name restored.");
             return true;
         }
-
         sender.sendMessage(ChatColor.YELLOW + "Usage: /810bridge status");
         sender.sendMessage(ChatColor.YELLOW + "Usage: /810bridge disguise [player]");
         sender.sendMessage(ChatColor.YELLOW + "Usage: /810bridge undisguise [player]");
