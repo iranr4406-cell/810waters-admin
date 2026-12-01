@@ -1,6 +1,6 @@
 name: 810WatersBridge
 version: 1.0.0
-main: com.810waters.bridge.WatersBridgePlugin
+main: com.waters810.bridge.WatersBridgePlugin
 api-version: '26.2'
 author: 810Waters
 description: Owner-safe NOOB display disguise and basic server status commands.
