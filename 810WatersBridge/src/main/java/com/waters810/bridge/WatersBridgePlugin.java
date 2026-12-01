@@ -1,89 +1,121 @@
 package com.waters810.bridge;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.command.Command;
-import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 public final class WatersBridgePlugin extends JavaPlugin {
-    private final Map<UUID, String> originalDisplayNames = new HashMap<>();
-    private final Map<UUID, String> originalListNames = new HashMap<>();
+    private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    private final ConcurrentHashMap<UUID, String> oldDisplay = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, String> oldList = new ConcurrentHashMap<>();
+    private String baseUrl;
+    private String bridgeToken;
 
-    @Override
-    public void onEnable() {
-        getLogger().info("810WatersBridge enabled. This plugin does not change permissions or account identity.");
-    }
-
-    @Override
-    public void onDisable() {
-        for (Player player : Bukkit.getOnlinePlayers()) restore(player);
-    }
-
-    @Override
-    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!command.getName().equalsIgnoreCase("810bridge")) return false;
-        if (!sender.hasPermission("810bridge.use")) {
-            sender.sendMessage(ChatColor.RED + "You do not have permission.");
-            return true;
+    @Override public void onEnable() {
+        saveDefaultConfig();
+        baseUrl = getConfig().getString("backend-url", "").replaceAll("/+$", "");
+        bridgeToken = getConfig().getString("bridge-token", "");
+        if (baseUrl.isBlank() || bridgeToken.isBlank()) {
+            getLogger().warning("Backend not configured. Local /810bridge commands still work.");
+        } else {
+            Bukkit.getScheduler().runTaskTimerAsynchronously(this, this::syncBackend, 40L, 40L);
         }
+        getLogger().info("810WatersBridge enabled.");
+    }
+
+    @Override public void onDisable() {
+        for (Player p : Bukkit.getOnlinePlayers()) restore(p);
+    }
+
+    @Override public boolean onCommand(org.bukkit.command.CommandSender sender, org.bukkit.command.Command command, String label, String[] args) {
+        if (!sender.hasPermission("810bridge.use")) { sender.sendMessage(ChatColor.RED + "No permission."); return true; }
         if (args.length == 1 && args[0].equalsIgnoreCase("status")) {
             sender.sendMessage(ChatColor.AQUA + "810WatersBridge " + ChatColor.GREEN + "enabled");
             sender.sendMessage(ChatColor.GRAY + "Online: " + Bukkit.getOnlinePlayers().size() + "/" + Bukkit.getMaxPlayers());
-            sender.sendMessage(ChatColor.GRAY + "Display disguise only; permissions are unchanged.");
+            sender.sendMessage(ChatColor.GRAY + "Backend: " + (baseUrl.isBlank() ? "not configured" : "configured"));
             return true;
         }
         if (args.length >= 1 && args[0].equalsIgnoreCase("disguise")) {
-            Player target = getTarget(sender, args);
-            if (target == null) return true;
-            disguise(target);
-            sender.sendMessage(ChatColor.GREEN + target.getName() + " now displays as NOOB.");
-            return true;
+            Player target = args.length > 1 && sender.hasPermission("810bridge.disguise.others") ? Bukkit.getPlayerExact(args[1]) : (sender instanceof Player p ? p : null);
+            if (target == null) { sender.sendMessage(ChatColor.RED + "Player not found. Use /810bridge disguise [player]."); return true; }
+            disguise(target); sender.sendMessage(ChatColor.GREEN + target.getName() + " now displays as NOOB."); return true;
         }
         if (args.length >= 1 && args[0].equalsIgnoreCase("undisguise")) {
-            Player target = getTarget(sender, args);
-            if (target == null) return true;
-            restore(target);
-            sender.sendMessage(ChatColor.GREEN + target.getName() + " display name restored.");
-            return true;
+            Player target = args.length > 1 && sender.hasPermission("810bridge.disguise.others") ? Bukkit.getPlayerExact(args[1]) : (sender instanceof Player p ? p : null);
+            if (target == null) { sender.sendMessage(ChatColor.RED + "Player not found."); return true; }
+            restore(target); sender.sendMessage(ChatColor.GREEN + target.getName() + " display restored."); return true;
         }
-        sender.sendMessage(ChatColor.YELLOW + "Usage: /810bridge status");
-        sender.sendMessage(ChatColor.YELLOW + "Usage: /810bridge disguise [player]");
-        sender.sendMessage(ChatColor.YELLOW + "Usage: /810bridge undisguise [player]");
+        sender.sendMessage(ChatColor.YELLOW + "Usage: /810bridge status|disguise [player]|undisguise [player]");
         return true;
     }
 
-    private Player getTarget(CommandSender sender, String[] args) {
-        if (args.length == 1) {
-            if (sender instanceof Player player) return player;
-            sender.sendMessage(ChatColor.RED + "From console, specify a player name.");
-            return null;
-        }
-        if (!sender.hasPermission("810bridge.disguise.others")) {
-            sender.sendMessage(ChatColor.RED + "You cannot change another player's display.");
-            return null;
-        }
-        Player target = Bukkit.getPlayerExact(args[1]);
-        if (target == null) sender.sendMessage(ChatColor.RED + "That player is not online.");
-        return target;
+    private void disguise(Player p) {
+        oldDisplay.putIfAbsent(p.getUniqueId(), p.getDisplayName());
+        oldList.putIfAbsent(p.getUniqueId(), p.getPlayerListName());
+        p.setDisplayName(ChatColor.GRAY + "NOOB");
+        p.setPlayerListName(ChatColor.GRAY + "NOOB");
+    }
+    private void restore(Player p) {
+        String d = oldDisplay.remove(p.getUniqueId()), l = oldList.remove(p.getUniqueId());
+        if (d != null) p.setDisplayName(d);
+        if (l != null) p.setPlayerListName(l);
     }
 
-    private void disguise(Player player) {
-        originalDisplayNames.putIfAbsent(player.getUniqueId(), player.getDisplayName());
-        originalListNames.putIfAbsent(player.getUniqueId(), player.getPlayerListName());
-        player.setDisplayName(ChatColor.GRAY + "NOOB");
-        player.setPlayerListName(ChatColor.GRAY + "NOOB");
+    private void syncBackend() {
+        try {
+            JsonObject heartbeat = new JsonObject();
+            heartbeat.addProperty("online", Bukkit.getOnlineMode());
+            heartbeat.addProperty("maxPlayers", Bukkit.getMaxPlayers());
+            com.google.gson.JsonArray players = new com.google.gson.JsonArray();
+            for (Player p : Bukkit.getOnlinePlayers()) players.add(p.getName());
+            heartbeat.add("players", players);
+            post("/api/bridge/heartbeat", heartbeat.toString());
+            HttpRequest poll = HttpRequest.newBuilder(URI.create(baseUrl + "/api/bridge/poll"))
+                    .timeout(Duration.ofSeconds(8)).header("X-Bridge-Token", bridgeToken).GET().build();
+            String body = client.send(poll, HttpResponse.BodyHandlers.ofString()).body();
+            JsonObject response = JsonParser.parseString(body).getAsJsonObject();
+            if (!response.has("command") || response.get("command").isJsonNull()) return;
+            JsonObject c = response.getAsJsonObject("command");
+            String type = c.get("type").getAsString();
+            String name = c.get("player").getAsString();
+            String rank = c.has("rank") ? c.get("rank").getAsString() : "";
+            Bukkit.getScheduler().runTask(this, () -> executeAction(type, name, rank));
+        } catch (Exception e) {
+            getLogger().fine("Backend sync unavailable: " + e.getMessage());
+        }
     }
-
-    private void restore(Player player) {
-        String display = originalDisplayNames.remove(player.getUniqueId());
-        String list = originalListNames.remove(player.getUniqueId());
-        if (display != null) player.setDisplayName(display);
-        if (list != null) player.setPlayerListName(list);
+    private void post(String path, String json) throws Exception {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(baseUrl + path)).timeout(Duration.ofSeconds(8))
+                .header("Content-Type", "application/json").header("X-Bridge-Token", bridgeToken)
+                .POST(HttpRequest.BodyPublishers.ofString(json)).build();
+        client.send(req, HttpResponse.BodyHandlers.discarding());
+    }
+    private void executeAction(String type, String name, String rank) {
+        Player p = Bukkit.getPlayerExact(name);
+        switch (type) {
+            case "disguise" -> { if (p != null) disguise(p); }
+            case "undisguise" -> { if (p != null) restore(p); }
+            case "kick" -> { if (p != null) p.kickPlayer("Kicked by server staff."); }
+            case "ban" -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "ban " + name + " Banned by server staff");
+            case "unban" -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "pardon " + name);
+            case "rank" -> {
+                if (List.of("NOOB", "VIP", "VIP+", "OWNER", "DEFAULT").contains(rank)) {
+                    String group = rank.equals("DEFAULT") ? "default" : rank.toLowerCase().replace("+", "plus");
+                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + name + " parent set " + group);
+                }
+            }
+        }
     }
 }

@@ -1,0 +1,4 @@
+# Set these values in plugins/810WatersBridge/config.yml
+# Copy the Render service URL and BRIDGE_TOKEN from Render environment variables.
+backend-url: "https://YOUR-RENDER-SERVICE.onrender.com"
+bridge-token: "PASTE_BRIDGE_TOKEN_HERE"

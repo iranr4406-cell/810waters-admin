@@ -1,28 +1,23 @@
-# 810Waters Owner Console
+# 810Waters Admin — secure bridge
 
-A dark purple/neon frontend scaffold for the 810Waters server admin panel.
+This repository contains the GitHub Pages dashboard, a Node backend for Render, and the Paper plugin.
 
-## Current state
-- Responsive dashboard UI
-- Disguise/undisguise preview (display label only)
-- Player and rank management mockups
-- Console preview
-- No live Minehut connection or real authentication
+## Important deployment note
+The dashboard is not live until the Render backend is deployed, its environment variables are configured, and the updated plugin JAR is installed on Minehut. Never commit passwords or bridge tokens.
 
-## Security — read before enabling live controls
-This repository is public. **Never commit Minehut passwords, API tokens, owner passwords, private keys, or other secrets.** GitHub Pages is static hosting and cannot securely protect credentials or execute server commands. The demo access code in the page is only a UI preview gate, not authentication.
+## Render setup
+1. Create a Render Web Service from this GitHub repository.
+2. Set Root Directory to `backend`, Build Command `npm install`, Start Command `npm start`.
+3. Set environment variables:
+   - `OWNER_PASSWORD_HASH`: bcrypt hash of a new owner password (do not reuse a password posted in chat).
+   - `JWT_SECRET`: long random secret.
+   - `BRIDGE_TOKEN`: long random secret.
+   - `ALLOWED_ORIGIN`: `https://iranr4406-cell.github.io`
+4. In `index.html`, replace `https://YOUR-RENDER-SERVICE.onrender.com` with the actual Render service URL and commit.
+5. In Minehut, install the newly built JAR, then edit `plugins/810WatersBridge/config.yml` with the Render URL and same BRIDGE_TOKEN, and restart.
 
-To make this production-ready, add a trusted backend with:
-1. Real owner authentication and server-side authorization on every action.
-2. Secrets stored as backend environment variables, never in browser code.
-3. A supported Minehut/server-control integration or a private server-side command bridge.
-4. Audit logs, rate limits, input validation, and confirmation for destructive actions.
-5. A display-only disguise implementation that does not alter the LuckPerms Owner permission group.
+Generate a bcrypt hash locally with Node: `node -e "require('bcryptjs').hash('YOUR_NEW_PASSWORD',12).then(console.log)"`.
+Do not put the plain password in GitHub, Render build logs, screenshots, or chat.
 
-## Publish with GitHub Pages
-1. Open repository Settings → Pages.
-2. Under Build and deployment, choose **Deploy from a branch**.
-3. Choose branch **main** and folder **/(root)**, then Save.
-4. Wait for GitHub Pages to publish. The site URL will be shown on that page.
-
-The UI is intentionally labeled preview-only until a secure backend is connected.
+## Supported website actions
+Live status/player list, display disguise/restore, kick, ban/unban, and LuckPerms rank group changes. Rank group names must exist in LuckPerms. Arbitrary remote console is intentionally not exposed.

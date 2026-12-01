@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: 810waters-admin-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ALLOWED_ORIGIN
+        value: https://iranr4406-cell.github.io
+      - key: OWNER_PASSWORD_HASH
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: BRIDGE_TOKEN
+        generateValue: true
