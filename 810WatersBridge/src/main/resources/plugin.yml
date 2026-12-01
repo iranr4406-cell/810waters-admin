@@ -1,0 +1,18 @@
+name: 810WatersBridge
+version: 1.0.0
+main: com.810waters.bridge.WatersBridgePlugin
+api-version: '26.2'
+author: 810Waters
+description: Owner-safe NOOB display disguise and basic server status commands.
+commands:
+  810bridge:
+    description: 810Waters Bridge commands
+    usage: /810bridge <status|disguise|undisguise>
+    permission: 810bridge.use
+permissions:
+  810bridge.use:
+    description: Allows use of 810WatersBridge commands
+    default: op
+  810bridge.disguise.others:
+    description: Allows disguising another online player
+    default: op
