@@ -2,7 +2,7 @@ plugins {
     java
 }
 
-group = "com.810waters"
+group = "com.waters810"
 version = "1.0.0"
 
 repositories {
@@ -11,7 +11,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.2-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:26.2.build.129-stable")
 }
 
 java {
@@ -20,6 +20,6 @@ java {
     }
 }
 
- tasks.withType<JavaCompile>().configureEach {
+tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
 }
