@@ -27,9 +27,11 @@ public final class WatersBridgePlugin extends JavaPlugin {
         saveDefaultConfig();
         baseUrl = getConfig().getString("backend-url", "").replaceAll("/+$", "");
         bridgeToken = getConfig().getString("bridge-token", "");
-        if (baseUrl.isBlank() || bridgeToken.isBlank()) {
-            getLogger().warning("Backend not configured. Local /810bridge commands still work.");
+        if (baseUrl.isBlank() || bridgeToken.isBlank()
+                || baseUrl.contains("YOUR-RENDER-SERVICE") || bridgeToken.contains("PASTE_BRIDGE_TOKEN")) {
+            getLogger().warning("Backend not configured. Set backend-url and bridge-token in plugins/810WatersBridge/config.yml. Local disguise commands still work.");
         } else {
+            getLogger().info("Backend heartbeat enabled for " + baseUrl);
             Bukkit.getScheduler().runTaskTimerAsynchronously(this, this::syncBackend, 40L, 40L);
         }
         getLogger().info("810WatersBridge enabled.");
@@ -76,7 +78,8 @@ public final class WatersBridgePlugin extends JavaPlugin {
     private void syncBackend() {
         try {
             JsonObject heartbeat = new JsonObject();
-            heartbeat.addProperty("online", Bukkit.getOnlineMode());
+            // This heartbeat only runs while the plugin is enabled. Bukkit.getOnlineMode() reports authentication mode, not server availability.
+            heartbeat.addProperty("online", true);
             heartbeat.addProperty("maxPlayers", Bukkit.getMaxPlayers());
             com.google.gson.JsonArray players = new com.google.gson.JsonArray();
             for (Player p : Bukkit.getOnlinePlayers()) players.add(p.getName());
@@ -84,23 +87,30 @@ public final class WatersBridgePlugin extends JavaPlugin {
             post("/api/bridge/heartbeat", heartbeat.toString());
             HttpRequest poll = HttpRequest.newBuilder(URI.create(baseUrl + "/api/bridge/poll"))
                     .timeout(Duration.ofSeconds(8)).header("X-Bridge-Token", bridgeToken).GET().build();
-            String body = client.send(poll, HttpResponse.BodyHandlers.ofString()).body();
-            JsonObject response = JsonParser.parseString(body).getAsJsonObject();
-            if (!response.has("command") || response.get("command").isJsonNull()) return;
-            JsonObject c = response.getAsJsonObject("command");
+            HttpResponse<String> response = client.send(poll, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                getLogger().warning("Backend poll returned HTTP " + response.statusCode() + ". Check backend URL and bridge token.");
+                return;
+            }
+            JsonObject body = JsonParser.parseString(response.body()).getAsJsonObject();
+            if (!body.has("command") || body.get("command").isJsonNull()) return;
+            JsonObject c = body.getAsJsonObject("command");
             String type = c.get("type").getAsString();
             String name = c.get("player").getAsString();
             String rank = c.has("rank") ? c.get("rank").getAsString() : "";
             Bukkit.getScheduler().runTask(this, () -> executeAction(type, name, rank));
         } catch (Exception e) {
-            getLogger().fine("Backend sync unavailable: " + e.getMessage());
+            getLogger().warning("Backend sync failed: " + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
     private void post(String path, String json) throws Exception {
         HttpRequest req = HttpRequest.newBuilder(URI.create(baseUrl + path)).timeout(Duration.ofSeconds(8))
                 .header("Content-Type", "application/json").header("X-Bridge-Token", bridgeToken)
                 .POST(HttpRequest.BodyPublishers.ofString(json)).build();
-        client.send(req, HttpResponse.BodyHandlers.discarding());
+        HttpResponse<Void> response = client.send(req, HttpResponse.BodyHandlers.discarding());
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new IllegalStateException("Heartbeat returned HTTP " + response.statusCode() + ". Check backend URL and bridge token.");
+        }
     }
     private void executeAction(String type, String name, String rank) {
         Player p = Bukkit.getPlayerExact(name);
