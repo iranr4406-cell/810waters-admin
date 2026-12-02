@@ -44,7 +44,7 @@ try { fs.mkdirSync(dataDir, { recursive: true }); if (fs.existsSync(pinsFile)) p
 function savePins() { fs.mkdirSync(dataDir, { recursive: true }); fs.writeFileSync(pinsFile, JSON.stringify(pinAccounts, null, 2), { mode: 0o600 }); }
 const staffRoles = new Set(["HELPER", "JRADMIN", "ADMIN", "DEV"]);
 function requireAdmin(req, res, next) {
-  const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   try {
     const payload = jwt.verify(token, JWT_SECRET);
     if (payload.role === "OWNER") { req.owner = payload; req.adminRole = "OWNER"; return next(); }
@@ -99,7 +99,7 @@ app.post("/api/admin/pins", requireOwner, async (req, res) => {
   const username = typeof req.body.username === "string" ? req.body.username.trim().toLowerCase() : "";
   const pin = typeof req.body.pin === "string" ? req.body.pin : "";
   const role = typeof req.body.role === "string" ? req.body.role.toUpperCase() : "";
-  if (!/^[a-z0-9_]{3,16}$/.test(username) || !/^\\d{6,12}$/.test(pin) || !staffRoles.has(role)) return res.status(400).json({ error: "Use a 3–16 character username, a 6–12 digit PIN, and a staff role." });
+  if (!/^[a-z0-9_]{3,16}$/.test(username) || !/^\d{6,12}$/.test(pin) || !staffRoles.has(role)) return res.status(400).json({ error: "Use a 3–16 character username, a 6–12 digit PIN, and a staff role." });
   if (pinAccounts.some(a => a.username === username)) return res.status(409).json({ error: "That admin username already exists." });
   const account = { id: crypto.randomUUID(), username, role, pinHash: await bcrypt.hash(pin, 12), active: true, createdAt: new Date().toISOString() };
   pinAccounts.push(account); savePins(); addAudit("PIN_CREATED", username + " (" + role + ")");
@@ -110,7 +110,7 @@ app.patch("/api/admin/pins/:id", requireOwner, async (req, res) => {
   if (!account) return res.status(404).json({ error: "Admin account not found." });
   if (typeof req.body.active === "boolean") account.active = req.body.active;
   if (typeof req.body.pin === "string") {
-    if (!/^\\d{6,12}$/.test(req.body.pin)) return res.status(400).json({ error: "PIN must be 6–12 digits." });
+    if (!/^\d{6,12}$/.test(req.body.pin)) return res.status(400).json({ error: "PIN must be 6–12 digits." });
     account.pinHash = await bcrypt.hash(req.body.pin, 12);
   }
   if (typeof req.body.role === "string") {
