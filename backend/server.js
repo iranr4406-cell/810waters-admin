@@ -28,7 +28,7 @@ app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Bridge-Token");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
   }
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
@@ -132,6 +132,12 @@ app.post("/api/admin/action", requireAdmin, (req, res) => {
   }
   if (type === "rank" && !["NOOB", "VIP", "VIP+", "VETERAN", "BUGHUNTER", "BOOSTER", "BUILDER", "CHAMPION", "CONTENTCREATOR", "HELPER", "JRADMIN", "ADMIN", "DEV", "OWNER", "FAKEADMIN", "GIVEAWAYWINNER"].includes(rank)) {
     return res.status(400).json({ error: "Unknown rank." });
+  }
+  const role = req.adminRole;
+  if (role !== "OWNER") {
+    const allowedTypes = role === "HELPER" ? ["kick"] : role === "JRADMIN" ? ["kick", "unban", "rank"] : role === "ADMIN" ? ["kick", "ban", "unban", "rank"] : ["kick"];
+    if (!allowedTypes.includes(type)) return res.status(403).json({ error: "Your PIN role cannot perform that action." });
+    if (type === "rank" && ["ADMIN", "OWNER", "DEV"].includes(rank)) return res.status(403).json({ error: "Your role cannot assign that rank." });
   }
   const id = crypto.randomUUID();
   queue.push({ id, type, player, rank: rank || "", createdAt: Date.now() });
